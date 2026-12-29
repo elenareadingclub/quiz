@@ -3573,7 +3573,20 @@ function upReachable() {
     fetch(RELAY_URL + '?action=ping').then(res => res.text()).then(txt => { clearTimeout(t); let v = null; try { v = JSON.parse(txt); } catch (e) {} resolve(!!(v && v.ok)); }, () => { clearTimeout(t); resolve(false); });
   });
 }
+function notifyErcPilot(payload, r) {
+  const nonce = new URLSearchParams(location.search).get('ercPilot');
+  if (!window.opener || !/^[0-9a-f-]{36}$/.test(nonce || '') ||
+      !r.ok || !(r.trial === true || onlineTrial === true) ||
+      payload.name !== currentName || payload.set !== '5-2') return;
+  // Acknowledged trial scores only. Do not send student identity, PIN, or the raw submission ID.
+  window.opener.postMessage({
+    type: 'erc-c-trial-submitted', nonce: nonce, set: payload.set,
+    scores: { quiz: payload.quiz.pct, match: payload.match.pct, spell: payload.spell.pct }
+  }, 'http://127.0.0.1:8765');
+}
+
 function upAfterSubmit(payload, r) {
+  notifyErcPilot(payload, r);
   const wrap = document.getElementById('submitBanner');
   if (payload.set === currentSet && wrap) { showSubmitResult(wrap, r, payload); return; }
   if (r.card) recordSent(payload.set, { card: r.card, attempt: r.attempt || 0, late: !!r.late, at: Date.now() });
