@@ -1503,8 +1503,13 @@ function updateCurrentNameBadge() {
 
 // Day 목록 다시 받기 5분 (엘레나 결정 ⑦ 2026-10-18): 로딩 때 받은 뒤 5분 안에 돌아오면 서버에 다시 묻지 않고 이 기기 기록으로 바로
 const SETLIST_REFRESH_MS = 5 * 60 * 1000;
+const linkedBook = new URLSearchParams(location.search).get('set');
+let pendingBookSet = QUIZZES.some(quiz => quiz.no === linkedBook) ? linkedBook : null;
 async function openSetList(opt) {
   opt = opt || {};
+  const requestedBookSet = pendingBookSet;
+  pendingBookSet = null;
+  const requestedBookOwner = currentName;
   // 다른 아이로 바뀌었으면 앞 아이의 진도를 섞지 않는다 (S-108, 3단계에서 고침)
   if (openSetList.owner !== currentName) { studentProgress = {}; openSetList.owner = currentName; openSetList.fetchedAt = 0; }
   showScreen('setListScreen');
@@ -1525,6 +1530,9 @@ async function openSetList(opt) {
   renderSetList(studentProgress);
   try { tgRenderBox(); } catch (e) {}
   if (ONLINE && !opt.ready) { if (refetch) onlineAfterSetList(); else renderHomeworkBanner(); }
+  if (requestedBookSet && currentName && currentName === requestedBookOwner && !document.getElementById('setListScreen').hidden) {
+    openModeScreen(requestedBookSet);
+  }
 }
 
 // once a mission's green light is earned it must never go dark again — at least on this
